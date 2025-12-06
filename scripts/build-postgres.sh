@@ -31,4 +31,12 @@ echo "===> make install (como root)"
 cd "${SRC_DIR}" && make install \
   2>&1 | tee "${LOG_DIR}/pg_make_install.log"
 
+# build e install da extensão pg_buffercache
+echo "===> make / make install da extensão pg_buffercache (como aluno/root)"
+su - aluno -c "cd ${SRC_DIR}/contrib/pg_buffercache && make" \
+  2>&1 | tee "${LOG_DIR}/pg_buffercache_make.log"
+
+cd "${SRC_DIR}/contrib/pg_buffercache" && make install \
+  2>&1 | tee "${LOG_DIR}/pg_buffercache_make_install.log"
+
 echo "===> Build e instalação do PostgreSQL concluídos."

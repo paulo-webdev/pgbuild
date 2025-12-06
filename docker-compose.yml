@@ -15,6 +15,8 @@ services:
       - ./:/workspace
       - pgdata:/db/data
       - ./dotfiles:/workspace/dotfiles
+      - ./scripts/entrypoint.sh:/usr/local/bin/entrypoint.sh:ro
+      - ./scripts/build-postgres.sh:/usr/local/bin/build-postgres.sh:ro
     working_dir: /workspace
     networks:
       - pg-net
