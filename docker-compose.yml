@@ -13,7 +13,7 @@ services:
       - TZ=${TZ}
     volumes:
       - ./:/workspace
-      - pgdata:/db
+      - pgdata:/db/data
       - ./dotfiles:/workspace/dotfiles
     working_dir: /workspace
     networks:

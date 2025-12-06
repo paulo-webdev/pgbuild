@@ -16,34 +16,23 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN useradd -m -s /bin/bash postgres && \
     useradd -m -s /bin/bash aluno && \
     echo "aluno:rnpesr" | chpasswd && \
-    mkdir -p /workspace /db /workspace/logs && \
-    chown -R postgres /db && \
+    usermod -aG sudo aluno && \
+    newgrp sudo && \
+    mkdir -p /workspace /db/data /workspace/logs && \
+    chown -R postgres /db/data && \
     chown -R aluno:aluno /workspace && \
     echo "aluno ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/aluno && \
     chmod 440 /etc/sudoers.d/aluno && \
-    echo "postgres:postgres" | chpasswd
+    echo "postgres:postgres" | chpasswd && \
+    printf '\nPATH=$PATH:/usr/local/pgsql/bin:$HOME/bin\nPGDATA=/db/data\nexport PATH PGDATA\n' >> /home/postgres/.bashrc
 
 # Clona a versão 15.2 do PostgreSQL (tag REL_15_2) com ajustes para reduzir erros de rede
 RUN git config --global http.version HTTP/1.1 && \
     git config --global http.postBuffer 524288000 && \
     git clone --depth 1 --single-branch --branch REL_15_2 \
-    https://git.postgresql.org/git/postgresql.git /usr/local/src/postgres-15
+    https://git.postgresql.org/git/postgresql.git /usr/local/src/postgres-15 && \
+    chown -R aluno:aluno /usr/local/src/postgres-15
 
-############################
-# Build e instalação PG 15.2
-############################
-USER aluno
-WORKDIR /usr/local/src/postgres-15
-
-# configure + make
-RUN sudo ./configure --prefix=/usr/local/pgsql --enable-shared \
-    2>&1 | tee /workspace/logs/pg_configure.log \
-    && sudo make -j"$(nproc)" \
-    2>&1 | tee /workspace/logs/pg_make.log \
-    && sudo make check \
-    2>&1 | tee /workspace/logs/pg_make_check.log \
-    && sudo make install \
-    2>&1 | tee /workspace/logs/pg_make_install.log
 
 #########################
 # Configuração de shell
@@ -67,17 +56,15 @@ RUN cp /home/aluno/.oh-my-zsh/templates/zshrc.zsh-template /home/aluno/.zshrc \
     && printf '\n# Add PostgreSQL bin to PATH\nexport PATH="/usr/local/pgsql/bin:$PATH"\nexport LD_LIBRARY_PATH="/usr/local/pgsql/lib:$LD_LIBRARY_PATH"\n' >> /home/aluno/.zshrc
 
 # salva versões padrão dos dotfiles em local não montado (para uso pelo entrypoint)
-RUN sudo mkdir -p /usr/local/share/dotfiles-defaults \
-    && sudo cp -a /home/aluno/.zshrc /usr/local/share/dotfiles-defaults/.zshrc \
-    && sudo cp -a /home/aluno/.p10k.zsh /usr/local/share/dotfiles-defaults/.p10k.zsh || true \
-    && sudo cp -a /home/aluno/.oh-my-zsh /usr/local/share/dotfiles-defaults/oh-my-zsh
+RUN mkdir -p /usr/local/share/dotfiles-defaults \
+    && cp -a /home/aluno/.zshrc /usr/local/share/dotfiles-defaults/.zshrc \
+    && cp -a /home/aluno/.p10k.zsh /usr/local/share/dotfiles-defaults/.p10k.zsh || true \
+    && cp -a /home/aluno/.oh-my-zsh /usr/local/share/dotfiles-defaults/oh-my-zsh
 
-# volta para root para preparar entrypoint e permissões
-USER root
-
-# copia entrypoint e dá permissão
-COPY scripts/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh \
+# copia script de build e entrypoint, dá permissão
+COPY scripts/build-postgres.sh /usr/local/bin/build-postgres.sh
+COPY scripts/entrypoint.sh     /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/build-postgres.sh /usr/local/bin/entrypoint.sh \
     && chown -R aluno:aluno /home/aluno
 
 # trabalho de desenvolvimento acontece em /workspace

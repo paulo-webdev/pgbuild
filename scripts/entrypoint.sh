@@ -74,6 +74,19 @@ chown -R aluno:aluno "$ALUNO_DOTDIR" 2>/dev/null || true
 chown -R root:root   "$ROOT_DOTDIR"  2>/dev/null || true
 
 ###########################
+# Build automático (se necessário)
+###########################
+if [ ! -x /usr/local/pgsql/bin/postgres ]; then
+  echo "PostgreSQL ainda não instalado. Rodando build-postgres.sh como root..."
+  # roda como aluno; o script usa sudo internamente
+  /usr/local/bin/build-postgres.sh || {
+    echo "Falha ao construir o PostgreSQL. Veja logs em /workspace/logs." >&2
+  }
+else
+  echo "PostgreSQL já instalado em /usr/local/pgsql."
+fi
+
+###########################
 # start automático Postgres
 ###########################
 export PATH="/usr/local/pgsql/bin:${PATH}"
@@ -82,7 +95,7 @@ export LD_LIBRARY_PATH="/usr/local/pgsql/lib:${LD_LIBRARY_PATH:-}"
 # garante owner do data dir (caso volume nomeado sobrescreva)
 chown -R postgres:postgres /db 2>/dev/null || true
 
-DATA_DIR=/db
+DATA_DIR=/db/data
 
 # inicia servidor como usuário postgres e espera ficar pronto
 if ! su - postgres -c "/usr/local/pgsql/bin/pg_ctl -w -D ${DATA_DIR} -l ${DATA_DIR}/logfile start"; then
