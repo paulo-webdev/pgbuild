@@ -1,4 +1,6 @@
 .env
-logs/
-dotfiles/
-pgsql/
+# Ignorar o conteúdo das pastas
+logs/*
+!logs/.gitkeep
+dotfiles/*
+!dotfiles/.gitkeep
