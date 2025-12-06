@@ -80,17 +80,18 @@ export PATH="/usr/local/pgsql/bin:${PATH}"
 export LD_LIBRARY_PATH="/usr/local/pgsql/lib:${LD_LIBRARY_PATH:-}"
 
 # garante owner do data dir (caso volume nomeado sobrescreva)
-chown -R postgres:postgres /var/lib/postgresql 2>/dev/null || true
+chown -R postgres:postgres /db 2>/dev/null || true
+
+DATA_DIR=/db
 
 # inicia servidor como usuário postgres e espera ficar pronto
-if ! su - postgres -c '/usr/local/pgsql/bin/pg_ctl -w -D /var/lib/postgresql/data -l /var/lib/postgresql/data/logfile start'; then
+if ! su - postgres -c "/usr/local/pgsql/bin/pg_ctl -w -D ${DATA_DIR} -l ${DATA_DIR}/logfile start"; then
   echo "PostgreSQL failed to start (pg_ctl returned non-zero code)" >&2
-  if [ -f /var/lib/postgresql/data/logfile ]; then
+  if [ -f "${DATA_DIR}/logfile" ]; then
     echo "===== PostgreSQL logfile =====" >&2
-    cat /var/lib/postgresql/data/logfile >&2
+    cat "${DATA_DIR}/logfile" >&2
     echo "===== end logfile =====" >&2
   fi
-  # NÃO dá exit 1 aqui; apenas entra no shell para permitir debug
 fi
 
 # entra no shell como aluno (servidor pode ter iniciado ou não)

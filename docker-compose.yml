@@ -13,12 +13,11 @@ services:
       - TZ=${TZ}
     volumes:
       - ./:/workspace
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/db
       - ./dotfiles:/workspace/dotfiles
     working_dir: /workspace
     networks:
       - pg-net
-    command: ["/usr/bin/zsh", "-l"]
 
 networks:
   pg-net:
