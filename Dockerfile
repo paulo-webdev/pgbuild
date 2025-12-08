@@ -6,16 +6,17 @@ ENV LD_LIBRARY_PATH=/usr/local/pgsql/lib
 
 # Instala git, certificados e dependências para build do PostgreSQL, zsh e fonts
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential gcc make bison flex pkg-config perl python3 \
+    build-essential systemctl tree vi less nano gcc make bison flex pkg-config perl python3 \
     libreadline-dev zlib1g-dev libssl-dev libxml2-dev libxslt1-dev libicu-dev \
     ca-certificates git wget curl sudo zsh locales fontconfig procps htop \
     && rm -rf /var/lib/apt/lists/* \
     && locale-gen C.UTF-8
 
 # criar usuários: postgres (para o servidor) e aluno (para uso interativo)
-RUN useradd -m -s /bin/bash postgres && \
-    useradd -m -s /bin/bash aluno && \
+RUN useradd -m -s /bin/bash aluno && \
+    useradd -m -s /bin/bash postgres && \
     echo "aluno:rnpesr" | chpasswd && \
+    echo "postgres:postgres" | chpasswd && \
     usermod -aG sudo aluno && \
     newgrp sudo && \
     mkdir -p /workspace /db/data /workspace/logs && \
@@ -23,7 +24,6 @@ RUN useradd -m -s /bin/bash postgres && \
     chown -R aluno:aluno /workspace && \
     echo "aluno ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/aluno && \
     chmod 440 /etc/sudoers.d/aluno && \
-    echo "postgres:postgres" | chpasswd && \
     printf '\nPATH=$PATH:/usr/local/pgsql/bin:$HOME/bin\nPGDATA=/db/data\nexport PATH PGDATA\n' >> /home/postgres/.bashrc
 
 # Clona a versão 15.2 do PostgreSQL (tag REL_15_2) com ajustes para reduzir erros de rede

@@ -99,38 +99,38 @@ chown -R postgres:postgres /db/data 2>/dev/null || true
 if [ ! -f "${DATA_DIR}/PG_VERSION" ]; then
   echo "Diretório ${DATA_DIR} ainda não é um cluster. Rodando initdb..."
   # roda initdb como postgres e registra log
-  su - postgres -c "/usr/local/pgsql/bin/initdb -D ${DATA_DIR}" \
+  su - postgres -c "/usr/local/pgsql/bin/initdb -D ${DATA_DIR} --data-checksums" \
     2>&1 | tee "${LOG_DIR}/pg_initdb.log" || {
       echo 'Falha ao executar initdb em /db/data' >&2
     }
 fi
 
-###########################
-# start automático Postgres
-###########################
-export PATH="/usr/local/pgsql/bin:${PATH}"
-export LD_LIBRARY_PATH="/usr/local/pgsql/lib:${LD_LIBRARY_PATH:-}"
+# ###########################
+# # start automático Postgres
+# ###########################
+# export PATH="/usr/local/pgsql/bin:${PATH}"
+# export LD_LIBRARY_PATH="/usr/local/pgsql/lib:${LD_LIBRARY_PATH:-}"
 
-DATA_DIR=/db/data
+# DATA_DIR=/db/data
 
-# inicia servidor como usuário postgres e espera ficar pronto
-if ! su - postgres -c "/usr/local/pgsql/bin/pg_ctl -w -D ${DATA_DIR} -l ${DATA_DIR}/logfile start"; then
-  echo "PostgreSQL failed to start (pg_ctl returned non-zero code)" >&2
-  if [ -f "${DATA_DIR}/logfile" ]; then
-    echo "===== PostgreSQL logfile =====" >&2
-    cat "${DATA_DIR}/logfile" >&2
-    echo "===== end logfile =====" >&2
-  fi
-fi
+# # inicia servidor como usuário postgres e espera ficar pronto
+# if ! su - postgres -c "/usr/local/pgsql/bin/pg_ctl -w -D ${DATA_DIR} -l ${DATA_DIR}/logfile start"; then
+#   echo "PostgreSQL failed to start (pg_ctl returned non-zero code)" >&2
+#   if [ -f "${DATA_DIR}/logfile" ]; then
+#     echo "===== PostgreSQL logfile =====" >&2
+#     cat "${DATA_DIR}/logfile" >&2
+#     echo "===== end logfile =====" >&2
+#   fi
+# fi
 
-###########################
-# Criar extensão pg_buffercache (se ainda não existir)
-###########################
-EXT_LOG="${LOG_DIR:-/workspace/logs}/pg_buffercache_create_extension.log"
-mkdir -p "$(dirname "${EXT_LOG}")"
+# ###########################
+# # Criar extensão pg_buffercache (se ainda não existir)
+# ###########################
+# EXT_LOG="${LOG_DIR:-/workspace/logs}/pg_buffercache_create_extension.log"
+# mkdir -p "$(dirname "${EXT_LOG}")"
 
-su - postgres -c "PATH=/usr/local/pgsql/bin:\$PATH psql -d postgres -c 'CREATE EXTENSION IF NOT EXISTS pg_buffercache;'" \
-  2>&1 | tee "${EXT_LOG}"
+# su - postgres -c "PATH=/usr/local/pgsql/bin:\$PATH psql -d postgres -c 'CREATE EXTENSION IF NOT EXISTS pg_buffercache;'" \
+#   2>&1 | tee "${EXT_LOG}"
 
 
 # entra no shell como aluno (servidor pode ter iniciado ou não)
